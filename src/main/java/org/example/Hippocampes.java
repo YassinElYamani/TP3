@@ -1,4 +1,4 @@
 package org.example;
 
-public class Hippocampes extends Projectiles{
+public class Hippocampes {
 }

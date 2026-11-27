@@ -1,4 +1,4 @@
 package org.example;
 
-public class Decor extends Objets{
+public class Decor {
 }
