@@ -9,7 +9,7 @@ import javafx.stage.Stage;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 
-public class Main extends Application {
+public class MainJavaFX extends Application {
 
     public static final double LARGEUR_ECRAN = 900;
     public static final double HAUTEUR_ECRAN = 520;
@@ -20,6 +20,7 @@ public class Main extends Application {
     public void start(Stage stage) {
         this.stage = stage;
 
+        // Surface sur laquelle le jeu sera dessiné.
         Canvas canvas = new Canvas(LARGEUR_ECRAN, HAUTEUR_ECRAN);
         GraphicsContext context = canvas.getGraphicsContext2D();
 
@@ -28,8 +29,23 @@ public class Main extends Application {
 
         Scene scene = new Scene(root, LARGEUR_ECRAN, HAUTEUR_ECRAN);
 
+        // Enregistre les touches enfoncées et relâchées.
+        scene.setOnKeyPressed((e) -> {
+            Input.setKeyPressed(e.getCode(), true);
+        });
+
+        scene.setOnKeyReleased((e) -> {
+            Input.setKeyPressed(e.getCode(), false);
+        });
+
+        // Fond bleu temporaire pour tester le jeu.
         context.setFill(Color.hsb(205, 0.84, 1.0));
         context.fillRect(0, 0, LARGEUR_ECRAN, HAUTEUR_ECRAN);
+
+        Camera camera = new Camera();
+        Joueur joueur = new Joueur();
+
+        joueur.draw(context, camera);
 
         stage.setTitle("Gontrand le Flétan");
         stage.setResizable(false);

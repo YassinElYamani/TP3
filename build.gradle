@@ -19,5 +19,5 @@ javafx {
 }
 
 application {
-    mainClass = 'org.example.Main'
+    mainClass = 'org.example.MainJavaFX'
 }
