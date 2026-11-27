@@ -1,10 +1,10 @@
 package org.example;
 
+import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -38,14 +38,29 @@ public class MainJavaFX extends Application {
             Input.setKeyPressed(e.getCode(), false);
         });
 
-        // Fond bleu temporaire pour tester le jeu.
-        context.setFill(Color.hsb(205, 0.84, 1.0));
-        context.fillRect(0, 0, LARGEUR_ECRAN, HAUTEUR_ECRAN);
+        Partie partie = new Partie();
 
-        Camera camera = new Camera();
-        Joueur joueur = new Joueur();
+        AnimationTimer timer = new AnimationTimer() {
 
-        joueur.draw(context, camera);
+            private long dernierTemps = 0;
+
+            @Override
+            public void handle(long temps) {
+                // Initialise le temps lors de la première image.
+                if (dernierTemps == 0) {
+                    dernierTemps = temps;
+                }
+
+                // Convertit le temps écoulé en secondes.
+                double deltaTemps = (temps - dernierTemps) * 1e-9;
+
+                // Actualise la logique avant de redessiner le jeu.
+                partie.update(deltaTemps);
+                partie.draw(context);
+
+                dernierTemps = temps;
+            }
+        };
 
         stage.setTitle("Gontrand le Flétan");
         stage.setResizable(false);
@@ -53,6 +68,8 @@ public class MainJavaFX extends Application {
 
         stage.setScene(scene);
         stage.show();
+
+        timer.start();
     }
 
     public static void main(String[] args) {
