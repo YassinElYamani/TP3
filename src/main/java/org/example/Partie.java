@@ -2,6 +2,7 @@ package org.example;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
+import javafx.scene.input.KeyCode;
 
 import java.util.ArrayList;
 import java.util.Random;
@@ -19,18 +20,34 @@ public class Partie {
 
     private boolean collisionEnCours = false;
 
+    private boolean modeDebug = false;
+    private boolean toucheDPrecedente = false;
+
     public Partie() {
         joueur = new Joueur();
         camera = new Camera();
     }
 
     public void update(double deltaTemps) {
+        gererDebug();
+
         joueur.update(deltaTemps);
 
         genererPoissons(deltaTemps);
         updatePoissons(deltaTemps);
         verifierCollisions();
         supprimerPoissons();
+    }
+
+    private void gererDebug() {
+        boolean toucheD = Input.isKeyPressed(KeyCode.D);
+
+        // Change le mode seulement au moment où la touche est enfoncée.
+        if (toucheD && !toucheDPrecedente) {
+            modeDebug = !modeDebug;
+        }
+
+        toucheDPrecedente = toucheD;
     }
 
     private void genererPoissons(double deltaTemps) {
@@ -67,7 +84,6 @@ public class Partie {
     private void verifierCollisions() {
         boolean collisionDetectee = false;
 
-        // Vérifie si un des poissons touche Gontrand.
         for (PoissonEnemis poisson : poissons) {
             if (joueur.enCollisionAvec(poisson)) {
                 collisionDetectee = true;
@@ -83,12 +99,10 @@ public class Partie {
     }
 
     private void supprimerPoissons() {
-        // Parcourt la liste à l'envers pour éviter de sauter
-        // des éléments lors de leur suppression.
+        // Parcourt la liste à l'envers pour faciliter la suppression.
         for (int i = poissons.size() - 1; i >= 0; i--) {
             PoissonEnemis poisson = poissons.get(i);
 
-            // Retire les poissons qui ne pourront plus revenir à l'écran.
             if (poisson.getDroite() < camera.getPositionCamera().getX()
                     || poisson.getBas() < 0
                     || poisson.getHaut() > MainJavaFX.HAUTEUR_ECRAN) {
@@ -112,5 +126,34 @@ public class Partie {
         }
 
         joueur.draw(context, camera);
+
+        // Les informations de débogage sont dessinées par-dessus le jeu.
+        if (modeDebug) {
+            drawDebug(context);
+        }
+    }
+
+    private void drawDebug(GraphicsContext context) {
+
+        joueur.drawDebug(context, camera);
+
+        for (PoissonEnemis poisson : poissons) {
+            poisson.drawDebug(context, camera);
+        }
+
+        // Ligne permettant de vérifier le déplacement de la caméra.
+        double x = MainJavaFX.LARGEUR_ECRAN * 0.2;
+
+        context.setStroke(Color.YELLOW);
+        context.strokeLine(x, 0, x, MainJavaFX.HAUTEUR_ECRAN);
+
+        // Calcule le pourcentage du niveau parcouru par Gontrand.
+        double largeurNiveau = MainJavaFX.LARGEUR_ECRAN * 8;
+        double progression = joueur.getDroite() / largeurNiveau * 100;
+
+        context.setFill(Color.WHITE);
+        context.fillText("Poissons : " + poissons.size(), 10, 60);
+        context.fillText("Progression : " + Math.round(progression) + "%",
+                10, 80);
     }
 }

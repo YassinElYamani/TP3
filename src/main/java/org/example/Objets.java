@@ -2,6 +2,7 @@ package org.example;
 
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
 
 public abstract class Objets {
 
@@ -13,6 +14,8 @@ public abstract class Objets {
     public Objets(Point2D position, Point2D taille) {
         this.position = position;
         this.taille = taille;
+
+
         this.velocite = new Point2D(0, 0);
         this.acceleration = new Point2D(0, 0);
     }
@@ -27,7 +30,6 @@ public abstract class Objets {
     }
 
     protected void updateVelocite(double deltaTemps) {
-        // La vitesse varie selon l'accélération et le temps écoulé.
         velocite = velocite.add(acceleration.multiply(deltaTemps));
     }
 
@@ -64,5 +66,19 @@ public abstract class Objets {
                 || autre.getDroite() < getGauche()
                 || getBas() < autre.getHaut()
                 || autre.getBas() < getHaut());
+    }
+
+    public void drawDebug(GraphicsContext context, Camera camera) {
+        Point2D coordoEcran = camera.coordoEcran(position);
+
+        // Dessine le contour du rectangle utilisé pour les collisions.
+        context.setStroke(Color.YELLOW);
+
+        context.strokeRect(
+                coordoEcran.getX(),
+                coordoEcran.getY(),
+                taille.getX(),
+                taille.getY()
+        );
     }
 }
