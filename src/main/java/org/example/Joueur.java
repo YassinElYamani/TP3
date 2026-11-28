@@ -41,7 +41,7 @@ public class Joueur extends Objets {
         boolean haut = Input.isKeyPressed(KeyCode.UP);
         boolean bas = Input.isKeyPressed(KeyCode.DOWN);
 
-        // On réutilise le même calcul pour les déplacements en X et en Y.
+        // Réutilise le même calcul pour les deux axes.
         double ax = calculerAcceleration(
                 gauche, droite, velocite.getX(), deltaTemps
         );
@@ -53,10 +53,8 @@ public class Joueur extends Objets {
         acceleration = new Point2D(ax, ay);
     }
 
-    private double calculerAcceleration(boolean negatif,
-                                        boolean positif,
-                                        double vitesse,
-                                        double deltaTemps) {
+    private double calculerAcceleration(boolean negatif, boolean positif, double vitesse, double deltaTemps) {
+
         if (negatif && !positif) {
             return -ACCELERATION;
         }
@@ -65,20 +63,28 @@ public class Joueur extends Objets {
             return ACCELERATION;
         }
 
-        // Ralentit le joueur sans le faire repartir dans le sens opposé.
+        // Ralentit le joueur sans dépasser une vitesse de zéro.
         if (vitesse > 0) {
-            return -Math.min(DECELERATION, vitesse / deltaTemps);
+            if (vitesse <= DECELERATION * deltaTemps) {
+                return -vitesse / deltaTemps;
+            }
+
+            return -DECELERATION;
         }
 
         if (vitesse < 0) {
-            return Math.min(DECELERATION, -vitesse / deltaTemps);
+            if (-vitesse <= DECELERATION * deltaTemps) {
+                return -vitesse / deltaTemps;
+            }
+
+            return DECELERATION;
         }
 
         return 0;
     }
 
     private void limiterVitesse() {
-        // La vitesse ne doit pas dépasser 300 px/s sur chaque axe.
+        // Limite la vitesse à 300 px/s sur chaque axe.
         velocite = new Point2D(
                 Math.clamp(velocite.getX(), -VITESSE_MAX, VITESSE_MAX),
                 Math.clamp(velocite.getY(), -VITESSE_MAX, VITESSE_MAX)
@@ -113,7 +119,7 @@ public class Joueur extends Objets {
     public void draw(GraphicsContext context, Camera camera) {
         Point2D coordoEcran = camera.coordoEcran(position);
 
-        // Utilise une image différente lorsque Gontrand avance.
+        // Change l'image lorsque Gontrand avance vers la droite.
         Image image = imageRepos;
 
         if (velocite.getX() > 0) {

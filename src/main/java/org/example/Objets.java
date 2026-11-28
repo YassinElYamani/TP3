@@ -13,8 +13,6 @@ public abstract class Objets {
     public Objets(Point2D position, Point2D taille) {
         this.position = position;
         this.taille = taille;
-
-        // Par défaut, les objets sont immobiles.
         this.velocite = new Point2D(0, 0);
         this.acceleration = new Point2D(0, 0);
     }
