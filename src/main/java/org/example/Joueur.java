@@ -101,10 +101,7 @@ public class Joueur extends Objets {
     public void limiterPosition(Camera camera) {
 
         // Le joueur ne peut pas reculer derrière la caméra.
-        double x = Math.clamp(
-                position.getX(),
-                camera.getPositionCamera().getX(),
-                Partie.LARGEUR_NIVEAU - taille.getX()
+        double x = Math.clamp(position.getX(), camera.getPositionCamera().getX(), Partie.LARGEUR_NIVEAU - taille.getX()
         );
 
         double y = Math.clamp(

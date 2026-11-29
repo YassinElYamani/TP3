@@ -25,6 +25,7 @@ public class Partie {
 
     private double tempsDepuisDernierGroupe = 0;
     private double tempsAffichageNiveau = 4;
+    private double tempsFinPartie = 0;
 
     private boolean modeDebug = false;
     private boolean toucheDPrecedente = false;
@@ -42,10 +43,16 @@ public class Partie {
     public void update(double deltaTemps) {
 
         gererDebug();
+
+        // Arrête le jeu lorsque Gontrand n'a plus de vie.
+        if (joueur.estMort()) {
+            tempsFinPartie += deltaTemps;
+            return;
+        }
+
         gererPause();
 
-        // Arrête la logique du jeu pendant la pause.
-        if (pause || joueur.estMort()) {
+        if (pause) {
             return;
         }
 
@@ -68,10 +75,15 @@ public class Partie {
         supprimerPoissons();
     }
 
+    public boolean estTerminee() {
+
+        // La partie se termine trois secondes après la mort du joueur.
+        return joueur.estMort() && tempsFinPartie >= 3;
+    }
+
     private void gererDebug() {
         boolean toucheD = Input.isKeyPressed(KeyCode.D);
 
-        // Change le mode uniquement lorsque la touche est enfoncée.
         if (toucheD && !toucheDPrecedente) {
             modeDebug = !modeDebug;
         }
@@ -82,7 +94,6 @@ public class Partie {
     private void gererPause() {
         boolean toucheP = Input.isKeyPressed(KeyCode.P);
 
-        // Évite d'activer et de désactiver la pause continuellement.
         if (toucheP && !touchePPrecedente) {
             pause = !pause;
         }
@@ -117,7 +128,6 @@ public class Partie {
     private void genererPoissons(double deltaTemps) {
         tempsDepuisDernierGroupe += deltaTemps;
 
-        // Le délai entre les groupes diminue à chaque niveau.
         double delai = 0.75 + 1 / Math.sqrt(numeroNiveau);
 
         if (tempsDepuisDernierGroupe >= delai) {
@@ -152,7 +162,7 @@ public class Partie {
             return;
         }
 
-        // Retire une vie lorsque Gontrand touche un poisson.
+        // Une collision retire une vie au joueur.
         for (PoissonEnemis poisson : poissons) {
 
             if (joueur.enCollisionAvec(poisson)) {
@@ -180,7 +190,6 @@ public class Partie {
 
     public void draw(GraphicsContext context) {
 
-        // Redessine le fond avant les autres éléments du jeu.
         context.setFill(Color.hsb(205, 0.84, 1.0));
 
         context.fillRect(
@@ -197,13 +206,19 @@ public class Partie {
 
         drawBarreVie(context);
         drawProjectile(context);
-        drawNumeroNiveau(context);
+
+        // N'affiche plus le numéro du niveau lorsque le joueur est mort.
+        if (!joueur.estMort()) {
+            drawNumeroNiveau(context);
+        }
 
         if (modeDebug) {
             drawDebug(context);
         }
 
-        if (pause) {
+        if (joueur.estMort()) {
+            drawFinPartie(context);
+        } else if (pause) {
             drawPause(context);
         }
     }
@@ -213,7 +228,6 @@ public class Partie {
         double largeurBarre = 150;
         double hauteurBarre = 15;
 
-        // La largeur remplie dépend du nombre de vies restantes.
         double largeurRemplie =
                 largeurBarre * joueur.getVies() / Joueur.VIES_MAX;
 
@@ -226,13 +240,11 @@ public class Partie {
 
     private void drawProjectile(GraphicsContext context) {
 
-        // Affiche le projectile actuellement utilisé.
         context.drawImage(imageProjectile, 170, 5, 36, 35);
     }
 
     private void drawNumeroNiveau(GraphicsContext context) {
 
-        // Affiche le numéro du niveau pendant quatre secondes.
         if (tempsAffichageNiveau > 0) {
 
             context.setFill(Color.WHITE);
@@ -251,7 +263,6 @@ public class Partie {
 
     private void drawPause(GraphicsContext context) {
 
-        // Assombrit le jeu sans cacher les éléments affichés.
         context.setFill(Color.color(0, 0, 0, 0.5));
 
         context.fillRect(
@@ -273,6 +284,22 @@ public class Partie {
         context.setTextAlign(TextAlignment.LEFT);
     }
 
+    private void drawFinPartie(GraphicsContext context) {
+
+        // Affiche le message de fin de partie au centre de l'écran.
+        context.setFill(Color.DARKRED);
+        context.setFont(new Font(50));
+        context.setTextAlign(TextAlignment.CENTER);
+
+        context.fillText(
+                "FIN DE PARTIE",
+                MainJavaFX.LARGEUR_ECRAN / 2,
+                MainJavaFX.HAUTEUR_ECRAN / 2
+        );
+
+        context.setTextAlign(TextAlignment.LEFT);
+    }
+
     private void drawDebug(GraphicsContext context) {
 
         joueur.drawDebug(context, camera);
@@ -281,7 +308,6 @@ public class Partie {
             poisson.drawDebug(context, camera);
         }
 
-        // Ligne indiquant la position que la caméra doit suivre.
         double x = MainJavaFX.LARGEUR_ECRAN * 0.2;
 
         context.setStroke(Color.YELLOW);
@@ -294,7 +320,6 @@ public class Partie {
         context.setFont(new Font(14));
 
         context.fillText("Poissons : " + poissons.size(), 10, 60);
-
         context.fillText("Projectiles : 0", 10, 80);
 
         context.fillText(

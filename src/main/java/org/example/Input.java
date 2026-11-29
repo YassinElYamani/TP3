@@ -14,12 +14,17 @@ public class Input {
     }
 
     public static void setKeyPressed(KeyCode code, boolean appuie) {
-        // Ajoute la touche lorsqu'elle est enfoncée
-        // et la retire lorsqu'elle est relâchée.
+
         if (appuie) {
             touches.add(code);
         } else {
             touches.remove(code);
         }
+    }
+
+    public static void vider() {
+
+        // Réinitialise les touches lors d'un changement de scène.
+        touches.clear();
     }
 }
