@@ -33,7 +33,15 @@ public class Partie {
     private boolean pause = false;
     private boolean touchePPrecedente = false;
 
-    private Image imageProjectile = new Image("/images/etoile.png");
+    private boolean toucheRPrecedente = false;
+    private boolean toucheTPrecedente = false;
+
+    private Image imageEtoile = new Image("/images/etoile.png");
+    private Image imageHippocampe = new Image("/images/hippocampe.png");
+    private Image imageSardine = new Image("/images/sardines.png");
+
+    // 1 : étoile, 2 : hippocampes, 3 : sardine.
+    private int typeProjectile = 1;
 
     public Partie() {
         joueur = new Joueur();
@@ -51,6 +59,7 @@ public class Partie {
         }
 
         gererPause();
+        gererRaccourcisDebug();
 
         if (pause) {
             return;
@@ -63,7 +72,6 @@ public class Partie {
 
         camera.update(joueur);
 
-        // Passe au niveau suivant lorsque Gontrand atteint la fin.
         if (joueur.getDroite() >= LARGEUR_NIVEAU) {
             niveauSuivant();
             return;
@@ -76,8 +84,6 @@ public class Partie {
     }
 
     public boolean estTerminee() {
-
-        // La partie se termine trois secondes après la mort du joueur.
         return joueur.estMort() && tempsFinPartie >= 3;
     }
 
@@ -89,6 +95,38 @@ public class Partie {
         }
 
         toucheDPrecedente = toucheD;
+    }
+
+    private void gererRaccourcisDebug() {
+
+        // Permet de sélectionner directement un projectile.
+        if (Input.isKeyPressed(KeyCode.Q)) {
+            typeProjectile = 1;
+        }
+
+        if (Input.isKeyPressed(KeyCode.W)) {
+            typeProjectile = 2;
+        }
+
+        if (Input.isKeyPressed(KeyCode.E)) {
+            typeProjectile = 3;
+        }
+
+        boolean toucheR = Input.isKeyPressed(KeyCode.R);
+        boolean toucheT = Input.isKeyPressed(KeyCode.T);
+
+        // Restaure les vies lorsque la touche R est enfoncée.
+        if (toucheR && !toucheRPrecedente) {
+            joueur.restaurerVies();
+        }
+
+        // Change de niveau une seule fois par pression de la touche T.
+        if (toucheT && !toucheTPrecedente) {
+            niveauSuivant();
+        }
+
+        toucheRPrecedente = toucheR;
+        toucheTPrecedente = toucheT;
     }
 
     private void gererPause() {
@@ -128,6 +166,7 @@ public class Partie {
     private void genererPoissons(double deltaTemps) {
         tempsDepuisDernierGroupe += deltaTemps;
 
+        // Le délai entre les groupes diminue selon le niveau.
         double delai = 0.75 + 1 / Math.sqrt(numeroNiveau);
 
         if (tempsDepuisDernierGroupe >= delai) {
@@ -207,7 +246,6 @@ public class Partie {
         drawBarreVie(context);
         drawProjectile(context);
 
-        // N'affiche plus le numéro du niveau lorsque le joueur est mort.
         if (!joueur.estMort()) {
             drawNumeroNiveau(context);
         }
@@ -240,7 +278,16 @@ public class Partie {
 
     private void drawProjectile(GraphicsContext context) {
 
-        context.drawImage(imageProjectile, 170, 5, 36, 35);
+        // Affiche l'image correspondant au projectile sélectionné.
+        if (typeProjectile == 1) {
+            context.drawImage(imageEtoile, 170, 5, 36, 35);
+
+        } else if (typeProjectile == 2) {
+            context.drawImage(imageHippocampe, 170, 5, 20, 36);
+
+        } else if (typeProjectile == 3) {
+            context.drawImage(imageSardine, 170, 5, 35, 29);
+        }
     }
 
     private void drawNumeroNiveau(GraphicsContext context) {
@@ -286,7 +333,6 @@ public class Partie {
 
     private void drawFinPartie(GraphicsContext context) {
 
-        // Affiche le message de fin de partie au centre de l'écran.
         context.setFill(Color.DARKRED);
         context.setFont(new Font(50));
         context.setTextAlign(TextAlignment.CENTER);
