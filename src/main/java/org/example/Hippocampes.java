@@ -1,78 +1,48 @@
 package org.example;
 
 import javafx.geometry.Point2D;
+import javafx.scene.image.Image;
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.Random;
 
-/** Une instance représente un hippocampe; une salve en crée trois. */
 public class Hippocampes extends Projectiles {
-    private final double centreYInitial;
-    private final double amplitude;
-    private final double periode;
 
-    private double tempsEcoule;
+    private static final Image IMAGE =
+            new Image("/images/hippocampe.png");
+
+    private static final Random random = new Random();
+
+    private double amplitude;
+    private double periode;
+    private double yInitial;
+    private double tempsEcoule = 0;
 
     public Hippocampes(Point2D centre) {
-        this(
-                centre,
-                amplitudeAleatoire(),
-                ThreadLocalRandom.current().nextDouble(1, 3)
-        );
-    }
 
-    /** Constructeur permettant aussi de vérifier le sinus avec des valeurs connues. */
-    public Hippocampes(Point2D centre,
-                       double amplitude,
-                       double periode) {
-        super(Type.HIPPOCAMPE, centre, 20, 36, "hippocampe.png");
-
-        if (!Double.isFinite(amplitude)
-                || Math.abs(amplitude) < 30
-                || Math.abs(amplitude) > 60
-                || !Double.isFinite(periode)
-                || periode < 1
-                || periode > 3) {
-
-            throw new IllegalArgumentException(
-                    "Amplitude : 30 à 60 en valeur absolue; période : 1 à 3 s."
-            );
-        }
-        centreYInitial = centre.getY();
-        this.amplitude = amplitude;
-        this.periode = periode;
+        super(centre, new Point2D(20, 36), IMAGE);
 
         velocite = new Point2D(500, 0);
-    }
-    private static double amplitudeAleatoire() {
-        double valeur = ThreadLocalRandom.current().nextDouble(30, 60);
 
-        return ThreadLocalRandom.current().nextBoolean()
-                ? valeur
-                : -valeur;
+        // On garde le Y initial pour calculer l'oscillation.
+        yInitial = position.getY();
+
+        amplitude = 30 + random.nextDouble() * 30;
+        periode = 1 + random.nextDouble() * 2;
+
+        // Chaque hippocampe peut commencer son mouvement
+        // vers le haut ou vers le bas.
+        if (random.nextInt(2) == 0) {
+            amplitude = -amplitude;
+        }
     }
 
     @Override
     public void update(double deltaTemps) {
-        super.update(deltaTemps);
 
+        // Le sinus utilise le temps total depuis la création.
         tempsEcoule += deltaTemps;
-
-        double centreY = centreYInitial
-                + amplitude
-                * Math.sin(2 * Math.PI * tempsEcoule / periode);
-
-        // Le sinus donne le centre, mais position représente le coin supérieur gauche.
-        position = new Point2D(
-                position.getX(),
-                centreY - taille.getX() / 2
-        );
-    }
-
-    public double getAmplitude() {
-        return amplitude;
-    }
-
-    public double getPeriode() {
-        return periode;
+        double x = position.getX() + velocite.getX() * deltaTemps;
+        double y = amplitude * Math.sin(2 * Math.PI * tempsEcoule / periode) + yInitial;
+        position = new Point2D(x, y);
     }
 }

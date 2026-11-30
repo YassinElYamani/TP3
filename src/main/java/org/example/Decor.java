@@ -3,86 +3,40 @@ package org.example;
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
-import javafx.scene.paint.Color;
 
-import java.util.ArrayList;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.Random;
 
 public class Decor extends Objets {
-    private static final Image[] IMAGES = new Image[6];
 
-    static {
-        for (int i = 0; i < IMAGES.length; i++) {
-            IMAGES[i] = new Image(
-                    "/images/decor" + (i + 1) + ".png"
-            );
-        }
-    }
+    private static final Random random = new Random();
 
-    private final Image image;
+    private static final Image[] IMAGES = {
+            new Image("/images/decor1.png"),
+            new Image("/images/decor2.png"),
+            new Image("/images/decor3.png"),
+            new Image("/images/decor4.png"),
+            new Image("/images/decor5.png"),
+            new Image("/images/decor6.png")
+    };
 
-    public Decor(double x, double hauteurJeu, int numeroImage) {
-        super(
-                new Point2D(x, hauteurJeu - 119 + 10),
-                new Point2D(80, 119)
-        );
+    private Image image;
 
-        if (numeroImage < 1 || numeroImage > IMAGES.length) {
-            throw new IllegalArgumentException(
-                    "Numéro de décor entre 1 et 6."
-            );
-        }
+    public Decor(double x) {
 
-        image = IMAGES[numeroImage - 1];
-    }
+        // Le décor dépasse de 10 pixels sous l'écran
+        // pour donner l'impression qu'il est dans le sol.
+        super(new Point2D(x,MainJavaFX.HAUTEUR_ECRAN - 119 + 10), new Point2D(80, 119));
 
-    public static ArrayList<Decor> creerNiveau(
-            double largeurNiveau,
-            double hauteurJeu) {
+        int index = random.nextInt(IMAGES.length);
 
-        if (!Double.isFinite(largeurNiveau)
-                || largeurNiveau <= 0
-                || !Double.isFinite(hauteurJeu)
-                || hauteurJeu <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Dimensions du niveau invalides."
-            );
-        }
-
-        ArrayList<Decor> resultat = new ArrayList<>();
-
-        double x = 0;
-
-        while (x < largeurNiveau) {
-            int numero = ThreadLocalRandom.current().nextInt(1, 7);
-
-            resultat.add(new Decor(x, hauteurJeu, numero));
-
-            x += 80 + ThreadLocalRandom.current().nextDouble(50, 100);
-        }
-
-        return resultat;
-    }
-
-    public static Color couleurFondAleatoire() {
-        return Color.hsb(
-                ThreadLocalRandom.current().nextDouble(190, 270),
-                0.84,
-                1
-        );
+        image = IMAGES[index];
     }
 
     @Override
     public void draw(GraphicsContext context, Camera camera) {
-        Point2D ecran = camera.coordoEcran(position);
 
-        context.drawImage(
-                image,
-                ecran.getX(),
-                ecran.getY(),
-                taille.getX(),
-                taille.getY()
-        );
+        Point2D coordoEcran = camera.coordoEcran(position);
+
+        context.drawImage(image, coordoEcran.getX(), coordoEcran.getY(), taille.getX(), taille.getY());
     }
 }

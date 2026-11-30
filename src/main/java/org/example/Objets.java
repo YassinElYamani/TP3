@@ -66,12 +66,13 @@ public abstract class Objets {
     }
 
     public boolean enCollisionAvec(Objets autre) {
-        // Si les rectangles ne sont séparés ni en X ni en Y,
-        // ça veut dire qu'ils sont en collision.
-        return !(getDroite() < autre.getGauche()
-                || autre.getDroite() < getGauche()
-                || getBas() < autre.getHaut()
-                || autre.getBas() < getHaut());
+
+        // Vérifie si les deux rectangles sont séparés.
+        if (getDroite() < autre.getGauche() || autre.getDroite() < getGauche() || getBas() < autre.getHaut() || autre.getBas() < getHaut()) {
+            return false;
+        } else {
+            return true;
+        }
     }
 
     public void drawDebug(GraphicsContext context, Camera camera) {
@@ -81,11 +82,6 @@ public abstract class Objets {
         // afficher leur rectangle de collision.
         context.setStroke(Color.YELLOW);
 
-        context.strokeRect(
-                coordoEcran.getX(),
-                coordoEcran.getY(),
-                taille.getX(),
-                taille.getY()
-        );
+        context.strokeRect(coordoEcran.getX(), coordoEcran.getY(), taille.getX(), taille.getY());
     }
 }

@@ -20,7 +20,9 @@ public class Input {
         // On ajoute la touche quand elle est enfoncée
         // et on la retire quand elle est relâchée.
         if (appuie) {
+
             touches.add(code);
+
         } else {
             touches.remove(code);
         }

@@ -31,6 +31,8 @@ public class Camera {
 
             positionCamera = new Point2D(nouvellePosition, 0);
         }
+
+
     }
 
     public Point2D coordoEcran(Point2D positionMonde) {

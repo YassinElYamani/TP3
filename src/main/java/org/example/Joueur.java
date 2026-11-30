@@ -23,10 +23,7 @@ public class Joueur extends Objets {
     public Joueur() {
         // On soustrait la hauteur du joueur avant de diviser par 2
         // pour que son image soit centrée verticalement.
-        super(
-                new Point2D(0, (MainJavaFX.HAUTEUR_ECRAN - 90) / 2),
-                new Point2D(102, 90)
-        );
+        super(new Point2D(0, (MainJavaFX.HAUTEUR_ECRAN - 90) / 2), new Point2D(102, 90));
     }
 
     @Override
@@ -54,21 +51,14 @@ public class Joueur extends Objets {
 
         // Même méthode pour les axes X et Y pour éviter
         // de répéter le calcul de l'accélération.
-        double ax = calculerAcceleration(
-                gauche, droite, velocite.getX(), deltaTemps
-        );
+        double ax = calculerAcceleration(gauche, droite, velocite.getX(), deltaTemps);
 
-        double ay = calculerAcceleration(
-                haut, bas, velocite.getY(), deltaTemps
-        );
+        double ay = calculerAcceleration(haut, bas, velocite.getY(), deltaTemps);
 
         acceleration = new Point2D(ax, ay);
     }
 
-    private double calculerAcceleration(boolean negatif,
-                                        boolean positif,
-                                        double vitesse,
-                                        double deltaTemps) {
+    private double calculerAcceleration(boolean negatif, boolean positif, double vitesse, double deltaTemps) {
 
         // Négatif représente la gauche ou le haut.
         // Positif représente la droite ou le bas.
@@ -110,24 +100,16 @@ public class Joueur extends Objets {
 
         // Math.clamp garde la vitesse entre -300 et 300
         // indépendamment sur chaque axe.
-        velocite = new Point2D(
-                Math.clamp(velocite.getX(), -VITESSE_MAX, VITESSE_MAX),
-                Math.clamp(velocite.getY(), -VITESSE_MAX, VITESSE_MAX)
-        );
+        velocite = new Point2D(Math.clamp(velocite.getX(), -VITESSE_MAX, VITESSE_MAX), Math.clamp(velocite.getY(), -VITESSE_MAX, VITESSE_MAX));
     }
 
     public void limiterPosition(Camera camera) {
 
         // La limite de gauche dépend de la caméra.
         // On soustrait la largeur du joueur à la limite de droite.
-        double x = Math.clamp(position.getX(), camera.getPositionCamera().getX(), Partie.LARGEUR_NIVEAU - taille.getX()
-        );
+        double x = Math.clamp(position.getX(), camera.getPositionCamera().getX(), Partie.LARGEUR_NIVEAU - taille.getX());
 
-        double y = Math.clamp(
-                position.getY(),
-                0,
-                MainJavaFX.HAUTEUR_ECRAN - taille.getY()
-        );
+        double y = Math.clamp(position.getY(), 0, MainJavaFX.HAUTEUR_ECRAN - taille.getY());
 
         // Si clamp a modifié la position, le joueur dépassait
         // un bord. On annule seulement la vitesse sur cet axe.
@@ -184,9 +166,7 @@ public class Joueur extends Objets {
 
         // On garde le même joueur pour conserver ses vies
         // lorsqu'il passe au prochain niveau.
-        position = new Point2D(
-                0, (MainJavaFX.HAUTEUR_ECRAN - taille.getY()) / 2
-        );
+        position = new Point2D(0, (MainJavaFX.HAUTEUR_ECRAN - taille.getY()) / 2);
 
         velocite = new Point2D(0, 0);
         acceleration = new Point2D(0, 0);
@@ -206,7 +186,6 @@ public class Joueur extends Objets {
 
         if (estInvincible()) {
             image = imageOutch;
-
             double tempsEcoule = 2 - tempsInvincible;
 
             // Un cycle de clignotement dure 0,5 seconde.
@@ -217,12 +196,6 @@ public class Joueur extends Objets {
             }
         }
 
-        context.drawImage(
-                image,
-                coordoEcran.getX(),
-                coordoEcran.getY(),
-                taille.getX(),
-                taille.getY()
-        );
+        context.drawImage(image, coordoEcran.getX(), coordoEcran.getY(), taille.getX(), taille.getY());
     }
 }

@@ -1,143 +1,107 @@
 package org.example;
 
 import javafx.geometry.Point2D;
-import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 
-import java.util.List;
+import java.util.ArrayList;
 
-/** Projectile attiré par les poissons, avec limitation de vitesse et rebonds. */
 public class Sardines extends Projectiles {
-    public static final double CHARGE = 900;
-    public static final double MASSE = 1;
-    public static final double VITESSE_MAX = 400;
-    public static final double CHARGE_POISSON = -900;
-    public static final double K = 1;
 
-    private final List<PoissonEnemis> poissons;
-    private final double hauteurJeu;
+    private static final Image IMAGE =
+            new Image("/images/sardines.png");
 
-    public Sardines(Point2D centre,
-                    List<PoissonEnemis> poissons,
-                    double hauteurJeu) {
-        super(Type.SARDINE, centre, 35, 29, "sardines.png");
+    private static final double CHARGE_POISSON = -900;
+    private static final double CHARGE_SARDINE = 900;
+    private static final double VITESSE_MAX = 400;
+    private static final double K = 60;
 
-        if (!Double.isFinite(hauteurJeu)) {
-            throw new IllegalArgumentException(
-                    "La hauteur du jeu doit dépasser celle d'une sardine."
-            );
+    private ArrayList<PoissonEnemis> poissons;
+
+    public Sardines(Point2D centre, ArrayList<PoissonEnemis> poissons) {
+
+        super(centre, new Point2D(35, 29), IMAGE);
+
+        this.poissons = poissons;
+    }
+
+    public static Point2D champElectrique(
+            ArrayList<PoissonEnemis> poissons, Point2D position) {
+
+        Point2D champTotal = new Point2D(0, 0);
+
+        for (PoissonEnemis poisson : poissons) {
+
+            // Le poisson est négatif, donc le champ est dirigé vers lui.
+            Point2D direction = poisson.getCentre().subtract(position);
+
+            // On limite la distance à 1 pixel minimum
+            // pour éviter une division par zéro.
+            double distance = Math.max(1, direction.magnitude());
+
+            double module = K * Math.abs(CHARGE_POISSON)
+                    / Math.pow(distance, 2);
+
+            // normalize donne un vecteur de longueur 1
+            // dans la même direction.
+            Point2D champ = direction.normalize().multiply(module);
+
+            champTotal = champTotal.add(champ);
         }
-// On conserve la liste de la partie :
-        // les poissons retirés cessent de contribuer au champ.
-        this.poissons = java.util.Objects.requireNonNull(poissons);
-        this.hauteurJeu = hauteurJeu;
+
+        return champTotal;
     }
 
     @Override
     public void update(double deltaTemps) {
-        verifierDeltaTemps(deltaTemps);
-        verifierDeltaTemps(deltaTemps);
 
-        acceleration = champElectrique(poissons, getCentre())
-                .multiply(CHARGE / MASSE);
+        Point2D champ = champElectrique(poissons, getCentre());
+
+        // F = qE et la masse vaut 1, donc l'accélération
+        // est directement égale à la force électrique.
+        acceleration = champ.multiply(CHARGE_SARDINE);
 
         updateVelocite(deltaTemps);
 
-        if (velocite.magnitude() > VITESSE_MAX) {
-            velocite = velocite.normalize().multiply(VITESSE_MAX);
-        }
+        limiterVitesse();
 
         updatePosition(deltaTemps);
-        rebondir();
+
+        verifierRebonds();
     }
 
-    private void rebondir() {
-        double maximumY = hauteurJeu - taille.getY();
-        double y = position.getY();
-        double vitesseY = velocite.getY();
+    private void limiterVitesse() {
 
-        // Replie la position comme un miroir, même pour un grand pas de temps.
-        if (y < 0 || y > maximumY) {
-            double periode = 2 * maximumY;
-            double phase = ((y % periode) + periode) % periode;
+        // On limite le module du vecteur au lieu de limiter
+        // chaque axe séparément comme pour Gontrand.
+        if (velocite.magnitude() > VITESSE_MAX) {
 
-            if (phase > maximumY) {
-                y = periode - phase;
-                vitesseY = -vitesseY;
-            } else {
-                y = phase;
-            }
+            velocite = velocite.normalize().multiply(VITESSE_MAX);
         }
-
-        if ((y == 0 && vitesseY < 0)
-                || (y == maximumY && vitesseY > 0)) {
-            vitesseY = -vitesseY;
-        }
-
-        position = new Point2D(position.getX(), y);
-        velocite = new Point2D(velocite.getX(), vitesseY);
     }
 
-    /** Réutilise le calcul présent dans le projet. */
-    public static Point2D champElectrique(
-            List<PoissonEnemis> poissons,
-            Point2D point) {
-        Point2D total = Point2D.ZERO;
+    private void verifierRebonds() {
 
-        for (PoissonEnemis poisson : poissons) {
-            Point2D direction = point.subtract(poisson.getCentre());
+        double limiteBas = MainJavaFX.HAUTEUR_ECRAN - taille.getY();
 
-            double distance = Math.max(1, direction.magnitude());
+        // On inverse seulement la vitesse verticale
+        // lorsque la sardine touche le haut ou le bas.
+        if (position.getY() <= 0 && velocite.getY() < 0) {
 
-            double intensite =
-                    K * CHARGE_POISSON / (distance * distance);
+            position = new Point2D(position.getX(), 0);
 
-            total = total.add(
-                    direction.normalize().multiply(intensite)
+            velocite = new Point2D(
+                    velocite.getX(),
+                    -velocite.getY()
             );
-        }
 
-        return total;
-    }
+        } else if (position.getY() >= limiteBas && velocite.getY() > 0) {
 
-    /** À appeler pendant draw() lorsque le mode F est activé. */
-    public static void dessinerChamp(
-            GraphicsContext context,
-            List<PoissonEnemis> poissons,
-            List<Projectiles> projectiles,
-            Camera camera) {
+            position = new Point2D(position.getX(), limiteBas);
 
-        double cameraX = camera.getPositionCamera().getX();
-
-        double premierX = Math.ceil(cameraX / 50) * 50;
-
-        for (double x = premierX;
-             x < cameraX + MainJavaFX.LARGEUR_ECRAN;
-             x += 50) {
-
-            for (double y = 0;
-                 y < MainJavaFX.HAUTEUR_ECRAN;
-                 y += 50) {
-
-                Point2D monde = new Point2D(x, y);
-
-                UtilitairesDessins.dessinerVecteurForce(
-                        camera.coordoEcran(monde),
-                        champElectrique(poissons, monde),
-                        context
-                );
-            }
-        }
-
-        for (Projectiles projectile : projectiles) {
-            if (projectile instanceof Sardines sardine
-                    && !sardine.estHorsEcran(camera)) {
-
-                UtilitairesDessins.dessinerVecteurForce(
-                        camera.coordoEcran(sardine.getCentre()),
-                        sardine.getAcceleration(),
-                        context
-                );
-            }
+            velocite = new Point2D(
+                    velocite.getX(),
+                    -velocite.getY()
+            );
         }
     }
 }

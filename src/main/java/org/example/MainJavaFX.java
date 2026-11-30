@@ -99,9 +99,7 @@ public class MainJavaFX extends Application {
         root.setAlignment(Pos.CENTER);
         root.setBackground(Background.fill(Color.web("#2A7FFF")));
 
-        ImageView logo = new ImageView(
-                new Image("/images/logo.png")
-        );
+        ImageView logo = new ImageView(new Image("/images/logo.png"));
 
         // Redimensionne le logo sans changer ses proportions.
         logo.setFitHeight(440);
@@ -128,9 +126,7 @@ public class MainJavaFX extends Application {
         root.getChildren().add(logo);
         root.getChildren().add(boutons);
 
-        sceneAccueil = new Scene(
-                root, LARGEUR_ECRAN, HAUTEUR_ECRAN
-        );
+        sceneAccueil = new Scene(root, LARGEUR_ECRAN, HAUTEUR_ECRAN);
 
         // Escape ferme le programme seulement depuis l'accueil.
         sceneAccueil.setOnKeyPressed((e) -> {
@@ -153,9 +149,7 @@ public class MainJavaFX extends Application {
         // pour choisir à nouveau un poisson au hasard.
         int numeroPoisson = random.nextInt(5) + 1;
 
-        ImageView poisson = new ImageView(
-                new Image("/images/poisson" + numeroPoisson + ".png")
-        );
+        ImageView poisson = new ImageView(new Image("/images/poisson" + numeroPoisson + ".png"));
 
         poisson.setFitHeight(150);
         poisson.setPreserveRatio(true);
@@ -192,9 +186,7 @@ public class MainJavaFX extends Application {
         root.getChildren().add(description);
         root.getChildren().add(boutonRetour);
 
-        Scene sceneInfos = new Scene(
-                root, LARGEUR_ECRAN, HAUTEUR_ECRAN
-        );
+        Scene sceneInfos = new Scene(root, LARGEUR_ECRAN, HAUTEUR_ECRAN);
 
         // Escape permet également de retourner à l'accueil.
         sceneInfos.setOnKeyPressed((e) -> {
@@ -218,9 +210,7 @@ public class MainJavaFX extends Application {
         Pane root = new Pane();
         root.getChildren().add(canvas);
 
-        sceneJeu = new Scene(
-                root, LARGEUR_ECRAN, HAUTEUR_ECRAN
-        );
+        sceneJeu = new Scene(root, LARGEUR_ECRAN, HAUTEUR_ECRAN);
 
         // Les événements transmettent les touches à Input.
         // C'est pas le Main qui calcule les déplacements.

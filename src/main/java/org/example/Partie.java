@@ -1,5 +1,6 @@
 package org.example;
 
+import javafx.geometry.Point2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.input.KeyCode;
@@ -10,22 +11,27 @@ import javafx.scene.text.TextAlignment;
 import java.util.ArrayList;
 import java.util.Random;
 
-// Gère le déroulement de la partie et les interactions entre les objets.
 public class Partie {
 
-    public static final double LARGEUR_NIVEAU = MainJavaFX.LARGEUR_ECRAN * 8;
+    public static final double LARGEUR_NIVEAU =
+            MainJavaFX.LARGEUR_ECRAN * 8;
 
     private Joueur joueur;
     private Camera camera;
+    private Baril baril;
+
+    private Color couleurFond;
 
     private Random random = new Random();
 
-    // ArrayList puisque le nombre de poissons change durant le jeu.
     private ArrayList<PoissonEnemis> poissons = new ArrayList<>();
+    private ArrayList<Projectiles> projectiles = new ArrayList<>();
+    private ArrayList<Decor> decors = new ArrayList<>();
 
     private int numeroNiveau = 1;
 
     private double tempsDepuisDernierGroupe = 0;
+    private double tempsDepuisDernierTir = 0.5;
     private double tempsAffichageNiveau = 4;
     private double tempsFinPartie = 0;
 
@@ -38,6 +44,9 @@ public class Partie {
     private boolean toucheRPrecedente = false;
     private boolean toucheTPrecedente = false;
 
+    private boolean modeChamp = false;
+    private boolean toucheFPrecedente = false;
+
     private Image imageEtoile = new Image("/images/etoile.png");
     private Image imageHippocampe = new Image("/images/hippocampe.png");
     private Image imageSardine = new Image("/images/sardines.png");
@@ -46,25 +55,56 @@ public class Partie {
     private int typeProjectile = 1;
 
     public Partie() {
-        // Chaque nouvelle partie possède son propre joueur et sa caméra.
+
         joueur = new Joueur();
         camera = new Camera();
+
+        creerNiveau();
+    }
+
+    private void creerNiveau() {
+
+        // Nouvelle teinte de bleu à chaque niveau.
+        double teinte = 190 + random.nextDouble() * 80;
+
+        couleurFond = Color.hsb(teinte, 0.84, 1.0);
+
+        // Le baril apparaît entre 20 % et 80 % du niveau.
+        double xBaril = LARGEUR_NIVEAU * (0.2 + random.nextDouble() * 0.6);
+
+        baril = new Baril(xBaril);
+
+        creerDecors();
+    }
+
+    private void creerDecors() {
+
+        decors.clear();
+        double x = 0;
+        while (x < LARGEUR_NIVEAU) {
+
+            decors.add(new Decor(x));
+
+            // 80 pixels pour la largeur du décor, puis
+            // un espace aléatoire entre 50 et 100 pixels.
+            x += 80 + 50 + random.nextDouble() * 50;
+        }
     }
 
     public void update(double deltaTemps) {
 
         gererDebug();
+        gererDebugChamp();
 
-        // Quand le joueur meurt, on arrête les déplacements
-        // mais on continue de compter les 3 secondes de fin.
+        // Arrête la logique du jeu pendant les 3 secondes
+        // où le message de fin de partie est affiché.
         if (joueur.estMort()) {
 
             tempsFinPartie += deltaTemps;
+
             return;
         }
 
-        // On vérifie la touche P avant le return pour pouvoir
-        // sortir de la pause même quand le jeu est arrêté.
         gererPause();
         gererRaccourcisDebug();
 
@@ -74,39 +114,41 @@ public class Partie {
 
         updateAffichageNiveau(deltaTemps);
 
-        // On déplace le joueur avant d'ajuster la caméra.
         joueur.update(deltaTemps);
         joueur.limiterPosition(camera);
 
         camera.update(joueur);
 
-        // Le niveau se termine quand le côté droit du joueur
-        // touche la fin du niveau.
         if (joueur.getDroite() >= LARGEUR_NIVEAU) {
             niveauSuivant();
             return;
         }
 
-        // Les collisions sont vérifiées après les déplacements
-        // pour utiliser les nouvelles positions des poissons.
+        baril.update(deltaTemps);
+
         genererPoissons(deltaTemps);
         updatePoissons(deltaTemps);
+        gererTir(deltaTemps);
+        updateProjectiles(deltaTemps);
+        supprimerProjectiles();
+
+        verifierCollisionProjectiles();
         verifierCollisions();
+        verifierCollisionBaril();
+
         supprimerPoissons();
+        supprimerDecors();
     }
 
     public boolean estTerminee() {
 
-        // La mort du joueur et la fin de la partie sont séparées
-        // pour laisser le message à l'écran pendant 3 secondes.
         return joueur.estMort() && tempsFinPartie >= 3;
     }
 
     private void gererDebug() {
+
         boolean toucheD = Input.isKeyPressed(KeyCode.D);
 
-        // Vérifie que la touche vient d'être enfoncée pour ne pas
-        // inverser le mode à chaque update si on maintient D.
         if (toucheD && !toucheDPrecedente) {
             modeDebug = !modeDebug;
         }
@@ -114,9 +156,20 @@ public class Partie {
         toucheDPrecedente = toucheD;
     }
 
+    private void gererDebugChamp() {
+
+        boolean toucheF = Input.isKeyPressed(KeyCode.F);
+
+        // Même principe que le mode debug avec D.
+        if (toucheF && !toucheFPrecedente) {
+            modeChamp = !modeChamp;
+        }
+
+        toucheFPrecedente = toucheF;
+    }
+
     private void gererRaccourcisDebug() {
 
-        // Pour l'instant, ces touches changent le type sélectionné.
         if (Input.isKeyPressed(KeyCode.Q)) {
             typeProjectile = 1;
         }
@@ -132,13 +185,10 @@ public class Partie {
         boolean toucheR = Input.isKeyPressed(KeyCode.R);
         boolean toucheT = Input.isKeyPressed(KeyCode.T);
 
-        // Restaure les vies lorsque la touche R est enfoncée.
         if (toucheR && !toucheRPrecedente) {
             joueur.restaurerVies();
         }
 
-        // Même principe que pour D, sinon maintenir T
-        // ferait passer plusieurs niveaux par seconde.
         if (toucheT && !toucheTPrecedente) {
             niveauSuivant();
         }
@@ -148,9 +198,9 @@ public class Partie {
     }
 
     private void gererPause() {
+
         boolean toucheP = Input.isKeyPressed(KeyCode.P);
 
-        // Inverse la valeur de pause une seule fois par pression.
         if (toucheP && !touchePPrecedente) {
             pause = !pause;
         }
@@ -160,8 +210,8 @@ public class Partie {
 
     private void updateAffichageNiveau(double deltaTemps) {
 
-        // Le texte disparaît lorsque le compteur atteint zéro.
         if (tempsAffichageNiveau > 0) {
+
             tempsAffichageNiveau -= deltaTemps;
 
             if (tempsAffichageNiveau < 0) {
@@ -171,45 +221,45 @@ public class Partie {
     }
 
     private void niveauSuivant() {
+
         numeroNiveau++;
 
-        // On retire les poissons de l'ancien niveau.
+        // On retire les objets de l'ancien niveau.
         poissons.clear();
+        projectiles.clear();
 
-        // On garde les vies et le type de projectile du joueur.
+        // On garde les vies et le type de projectile.
         joueur.reinitialiserPosition();
         camera.reinitialiser();
 
         tempsDepuisDernierGroupe = 0;
         tempsAffichageNiveau = 4;
+
+        creerNiveau();
     }
 
     private void genererPoissons(double deltaTemps) {
+
         tempsDepuisDernierGroupe += deltaTemps;
 
-        // Formule du TP : plus le niveau est élevé,
-        // moins il y a de temps entre les groupes.
         double delai = 0.75 + 1 / Math.sqrt(numeroNiveau);
 
         if (tempsDepuisDernierGroupe >= delai) {
+
             creerGroupePoissons();
 
-            // On soustrait le délai au lieu de remettre à zéro
-            // pour garder le surplus de temps accumulé.
             tempsDepuisDernierGroupe -= delai;
         }
     }
 
     private void creerGroupePoissons() {
 
-        // nextInt(5) donne de 0 à 4, donc on ajoute 1.
         int nombrePoissons = random.nextInt(5) + 1;
 
-        // Le bord droit de l'écran dépend de la position
-        // actuelle de la caméra dans le niveau.
         double x = camera.getPositionCamera().getX() + MainJavaFX.LARGEUR_ECRAN;
 
         for (int i = 0; i < nombrePoissons; i++) {
+
             poissons.add(new PoissonEnemis(x, numeroNiveau));
         }
     }
@@ -217,40 +267,124 @@ public class Partie {
     private void updatePoissons(double deltaTemps) {
 
         for (PoissonEnemis poisson : poissons) {
+
             poisson.update(deltaTemps);
+        }
+    }
+
+    private void gererTir(double deltaTemps) {
+
+        tempsDepuisDernierTir += deltaTemps;
+
+        // On doit attendre au moins 0,5 seconde entre deux tirs.
+        if (Input.isKeyPressed(KeyCode.SPACE) && tempsDepuisDernierTir >= 0.5) {
+
+            lancerProjectile();
+
+            tempsDepuisDernierTir = 0;
+        }
+    }
+
+    private void lancerProjectile() {
+
+        Point2D centre = joueur.getCentre();
+
+        if (typeProjectile == 1) {
+
+            projectiles.add(new Etoiles(centre));
+
+        } else if (typeProjectile == 2) {
+
+            // Chaque hippocampe a sa propre amplitude
+            // et sa propre période.
+            for (int i = 0; i < 3; i++) {
+
+                projectiles.add(new Hippocampes(centre));
+            }
+
+        } else if (typeProjectile == 3) {
+
+            // La sardine a besoin des poissons pour calculer
+            // le champ électrique à chaque update.
+            projectiles.add(new Sardines(centre, poissons));
+        }
+    }
+
+    private void updateProjectiles(double deltaTemps) {
+
+        // Grâce à l'héritage, chaque projectile utilise
+        // sa propre version de update.
+        for (Projectiles projectile : projectiles) {
+
+            projectile.update(deltaTemps);
+        }
+    }
+
+    private void verifierCollisionProjectiles() {
+
+        // On parcourt les poissons à l'envers puisqu'on peut
+        // les supprimer lorsqu'un projectile les touche.
+        for (int i = poissons.size() - 1; i >= 0; i--) {
+
+            PoissonEnemis poisson = poissons.get(i);
+
+            for (Projectiles projectile : projectiles) {
+
+                if (projectile.enCollisionAvec(poisson)) {
+
+                    poissons.remove(i);
+
+                    // Le projectile continue son déplacement.
+                    // On arrête seulement de vérifier ce poisson.
+                    break;
+                }
+            }
         }
     }
 
     private void verifierCollisions() {
 
-        // Pas besoin de tester les collisions si le joueur
-        // ne peut pas perdre de vie.
         if (joueur.estInvincible()) {
             return;
         }
 
         for (PoissonEnemis poisson : poissons) {
 
-            // On réutilise la méthode de collision de la classe Objets.
             if (joueur.enCollisionAvec(poisson)) {
+
                 joueur.perdreVie();
 
-                // Une seule collision suffit, on peut quitter la boucle.
                 break;
             }
         }
     }
 
+    private void verifierCollisionBaril() {
+
+        // Un baril déjà ouvert ne peut plus changer le projectile.
+        if (!baril.estOuvert() && joueur.enCollisionAvec(baril)) {
+
+            int nouveauProjectile = random.nextInt(3) + 1;
+
+            // On recommence le tirage si on obtient
+            // le projectile que le joueur possède déjà.
+            while (nouveauProjectile == typeProjectile) {
+
+                nouveauProjectile = random.nextInt(3) + 1;
+            }
+
+            typeProjectile = nouveauProjectile;
+
+            baril.ouvrir();
+        }
+    }
+
     private void supprimerPoissons() {
 
-        // On parcourt la liste à l'envers puisque les indices
-        // changent quand on supprime un poisson.
         for (int i = poissons.size() - 1; i >= 0; i--) {
 
             PoissonEnemis poisson = poissons.get(i);
 
-            // On retire seulement les poissons qui ne peuvent
-            // plus revenir dans la zone visible du jeu.
             if (poisson.getDroite() < camera.getPositionCamera().getX()
                     || poisson.getBas() < 0
                     || poisson.getHaut() > MainJavaFX.HAUTEUR_ECRAN) {
@@ -260,11 +394,46 @@ public class Partie {
         }
     }
 
+    private void supprimerProjectiles() {
+
+        double gauche = camera.getPositionCamera().getX();
+
+        double droite = gauche + MainJavaFX.LARGEUR_ECRAN;
+
+        // Les projectiles sont supprimés quand ils ne sont
+        // plus du tout visibles dans la fenêtre.
+        for (int i = projectiles.size() - 1; i >= 0; i--) {
+
+            Projectiles projectile = projectiles.get(i);
+
+            if (projectile.getDroite() < gauche
+                    || projectile.getGauche() > droite
+                    || projectile.getBas() < 0
+                    || projectile.getHaut() > MainJavaFX.HAUTEUR_ECRAN) {
+
+                projectiles.remove(i);
+            }
+        }
+    }
+
+    private void supprimerDecors() {
+
+        // La caméra ne recule jamais, donc les anciens
+        // décors ne seront plus utilisés.
+        for (int i = decors.size() - 1; i >= 0; i--) {
+
+            Decor decor = decors.get(i);
+
+            if (decor.getDroite() < camera.getPositionCamera().getX()) {
+
+                decors.remove(i);
+            }
+        }
+    }
+
     public void draw(GraphicsContext context) {
 
-        // On redessine le fond à chaque image pour effacer
-        // les anciennes positions des objets.
-        context.setFill(Color.hsb(205, 0.84, 1.0));
+        context.setFill(couleurFond);
 
         context.fillRect(
                 0, 0,
@@ -272,30 +441,101 @@ public class Partie {
                 MainJavaFX.HAUTEUR_ECRAN
         );
 
+        // Le décor est dessiné en premier pour rester
+        // derrière les poissons et les projectiles.
+        for (Decor decor : decors) {
+
+            decor.draw(context, camera);
+        }
+
+        baril.draw(context, camera);
+
         for (PoissonEnemis poisson : poissons) {
+
             poisson.draw(context, camera);
+        }
+
+        for (Projectiles projectile : projectiles) {
+
+            projectile.draw(context, camera);
         }
 
         joueur.draw(context, camera);
 
-        // L'interface est dessinée après les poissons
-        // pour qu'elle reste visible par-dessus le jeu.
+        if (modeChamp) {
+
+            drawChampElectrique(context);
+        }
+
         drawBarreVie(context);
         drawProjectile(context);
 
         if (!joueur.estMort()) {
+
             drawNumeroNiveau(context);
         }
 
         if (modeDebug) {
+
             drawDebug(context);
         }
 
-        // Le message de fin de partie est prioritaire sur la pause.
         if (joueur.estMort()) {
+
             drawFinPartie(context);
+
         } else if (pause) {
+
             drawPause(context);
+        }
+    }
+
+    private void drawChampElectrique(GraphicsContext context) {
+
+        double gauche = camera.getPositionCamera().getX();
+
+        double droite = gauche + MainJavaFX.LARGEUR_ECRAN;
+
+        // On calcule le champ tous les 50 pixels,
+        // mais seulement dans la partie visible du niveau.
+        for (double x = 0; x < LARGEUR_NIVEAU; x += 50) {
+
+            if (x >= gauche && x <= droite) {
+
+                for (double y = 0;
+                     y < MainJavaFX.HAUTEUR_ECRAN;
+                     y += 50) {
+
+                    Point2D positionMonde = new Point2D(x, y);
+
+                    Point2D positionEcran =
+                            camera.coordoEcran(positionMonde);
+
+                    Point2D champ = Sardines.champElectrique(
+                            poissons, positionMonde
+                    );
+
+                    // On agrandit les flèches pour mieux voir
+                    // le champ sans modifier la physique.
+                    UtilitairesDessins.dessinerVecteurForce(positionEcran, champ, context);
+                }
+            }
+        }
+
+        // Affiche aussi le vecteur d'accélération des sardines.
+        for (Projectiles projectile : projectiles) {
+
+            if (projectile instanceof Sardines) {
+
+                Point2D positionEcran =
+                        camera.coordoEcran(projectile.getCentre());
+
+                UtilitairesDessins.dessinerVecteurForce(
+                        positionEcran,
+                        projectile.getAcceleration(),
+                        context
+                );
+            }
         }
     }
 
@@ -304,36 +544,35 @@ public class Partie {
         double largeurBarre = 150;
         double hauteurBarre = 15;
 
-        // La partie remplie est proportionnelle aux vies restantes.
-        // Par exemple, 2 vies sur 4 donnent 75 pixels.
         double largeurRemplie =
                 largeurBarre * joueur.getVies() / Joueur.VIES_MAX;
 
         context.setFill(Color.WHITE);
         context.setStroke(Color.WHITE);
 
-        // Le contour garde toujours sa largeur de 150 pixels.
         context.fillRect(10, 10, largeurRemplie, hauteurBarre);
+
         context.strokeRect(10, 10, largeurBarre, hauteurBarre);
     }
 
     private void drawProjectile(GraphicsContext context) {
 
-        // Affiche le projectile sélectionné à côté de la barre de vie.
         if (typeProjectile == 1) {
+
             context.drawImage(imageEtoile, 170, 5, 36, 35);
 
         } else if (typeProjectile == 2) {
+
             context.drawImage(imageHippocampe, 170, 5, 20, 36);
 
         } else if (typeProjectile == 3) {
+
             context.drawImage(imageSardine, 170, 5, 35, 29);
         }
     }
 
     private void drawNumeroNiveau(GraphicsContext context) {
 
-        // Affiche le numéro seulement durant les 4 premières secondes.
         if (tempsAffichageNiveau > 0) {
 
             context.setFill(Color.WHITE);
@@ -346,15 +585,12 @@ public class Partie {
                     MainJavaFX.HAUTEUR_ECRAN / 2
             );
 
-            // Rétablit l'alignement pour les autres textes du jeu.
             context.setTextAlign(TextAlignment.LEFT);
         }
     }
 
     private void drawPause(GraphicsContext context) {
 
-        // Rectangle noir avec 50 % d'opacité pour assombrir
-        // le jeu tout en gardant les poissons visibles.
         context.setFill(Color.color(0, 0, 0, 0.5));
 
         context.fillRect(
@@ -393,35 +629,47 @@ public class Partie {
 
     private void drawDebug(GraphicsContext context) {
 
-        // Tous les poissons héritent de drawDebug dans Objets.
         joueur.drawDebug(context, camera);
 
+        baril.drawDebug(context, camera);
+
         for (PoissonEnemis poisson : poissons) {
+
             poisson.drawDebug(context, camera);
         }
 
-        // Ligne jaune pour vérifier à quel endroit
-        // la caméra commence à suivre le joueur.
+        for (Projectiles projectile : projectiles) {
+
+            projectile.drawDebug(context, camera);
+        }
+
         double x = MainJavaFX.LARGEUR_ECRAN * 0.2;
 
         context.setStroke(Color.YELLOW);
+
         context.strokeLine(x, 0, x, MainJavaFX.HAUTEUR_ECRAN);
 
-        // Rapport entre le côté droit du joueur et la largeur
-        // totale du niveau, multiplié par 100.
-        double progression = joueur.getDroite() / LARGEUR_NIVEAU * 100;
+        double progression =
+                joueur.getDroite() / LARGEUR_NIVEAU * 100;
 
         context.setFill(Color.WHITE);
         context.setFont(new Font(14));
 
-        context.fillText("Poissons : " + poissons.size(), 10, 60);
-
-        // Compteur temporaire avant l'intégration des projectiles.
-        context.fillText("Projectiles : 0", 10, 80);
-
-        context.fillText("Progression : " + Math.round(progression) + "%", 10, 100
+        context.fillText(
+                "Poissons : " + poissons.size(), 10, 60
         );
 
-        context.fillText("Vies : " + joueur.getVies(), 10, 120);
+        context.fillText(
+                "Projectiles : " + projectiles.size(), 10, 80
+        );
+
+        context.fillText(
+                "Progression : " + Math.round(progression) + "%",
+                10, 100
+        );
+
+        context.fillText(
+                "Vies : " + joueur.getVies(), 10, 120
+        );
     }
 }
