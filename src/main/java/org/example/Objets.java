@@ -4,6 +4,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
+// Classe mère qui regroupe ce que les objets du jeu ont en commun.
 public abstract class Objets {
 
     protected Point2D position;
@@ -15,7 +16,7 @@ public abstract class Objets {
         this.position = position;
         this.taille = taille;
 
-
+        // Par défaut, les objets sont immobiles.
         this.velocite = new Point2D(0, 0);
         this.acceleration = new Point2D(0, 0);
     }
@@ -29,6 +30,8 @@ public abstract class Objets {
         updatePosition(deltaTemps);
     }
 
+    // On sépare les deux calculs pour pouvoir limiter la vitesse
+    // du joueur avant de modifier sa position.
     protected void updateVelocite(double deltaTemps) {
         velocite = velocite.add(acceleration.multiply(deltaTemps));
     }
@@ -40,6 +43,7 @@ public abstract class Objets {
     // Chaque sous-classe définit sa propre façon de s'afficher.
     public abstract void draw(GraphicsContext context, Camera camera);
 
+    // La position représente le coin supérieur gauche de l'objet.
     public double getHaut() {
         return position.getY();
     }
@@ -57,11 +61,13 @@ public abstract class Objets {
     }
 
     public Point2D getCentre() {
+        // On ajoute la moitié de la taille pour obtenir le centre.
         return position.add(taille.multiply(0.5));
     }
 
     public boolean enCollisionAvec(Objets autre) {
-        // Il y a collision si les deux rectangles ne sont pas séparés.
+        // Si les rectangles ne sont séparés ni en X ni en Y,
+        // ça veut dire qu'ils sont en collision.
         return !(getDroite() < autre.getGauche()
                 || autre.getDroite() < getGauche()
                 || getBas() < autre.getHaut()
@@ -71,7 +77,8 @@ public abstract class Objets {
     public void drawDebug(GraphicsContext context, Camera camera) {
         Point2D coordoEcran = camera.coordoEcran(position);
 
-        // Dessine le contour du rectangle utilisé pour les collisions.
+        // Tous les objets peuvent utiliser cette méthode pour
+        // afficher leur rectangle de collision.
         context.setStroke(Color.YELLOW);
 
         context.strokeRect(

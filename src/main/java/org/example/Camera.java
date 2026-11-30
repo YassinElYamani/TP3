@@ -8,18 +8,23 @@ public class Camera {
 
     public void update(Joueur joueur) {
 
-        // La caméra suit Gontrand lorsqu'il dépasse 20 % de l'écran.
+        // La caméra commence à suivre le joueur à 180 pixels,
+        // soit 20 % de la largeur de l'écran.
         double limite = MainJavaFX.LARGEUR_ECRAN * 0.2;
 
+        // On soustrait la limite pour garder le joueur
+        // à 20 % de l'écran lorsqu'il avance.
         double nouvellePosition = joueur.getGauche() - limite;
 
-        // La caméra ne peut jamais reculer.
+        // La caméra avance seulement si sa nouvelle position
+        // est plus grande que sa position actuelle.
         if (nouvellePosition > positionCamera.getX()) {
 
+            // La caméra doit encore pouvoir afficher les 900
+            // derniers pixels du niveau sans dépasser la fin.
             double positionMax = Partie.LARGEUR_NIVEAU
                     - MainJavaFX.LARGEUR_ECRAN;
 
-            // Empêche la caméra de dépasser la fin du niveau.
             if (nouvellePosition > positionMax) {
                 nouvellePosition = positionMax;
             }
@@ -30,7 +35,8 @@ public class Camera {
 
     public Point2D coordoEcran(Point2D positionMonde) {
 
-        // Convertit les coordonnées du niveau en coordonnées d'écran.
+        // Les objets gardent leur vraie position dans le niveau.
+        // On soustrait la caméra seulement pour savoir où les dessiner.
         return positionMonde.subtract(positionCamera);
     }
 
@@ -43,7 +49,7 @@ public class Camera {
     }
 
     public void reinitialiser() {
-        // Replace la caméra au début du niveau.
+        // Replace la caméra au début du prochain niveau.
         positionCamera = new Point2D(0, 0);
     }
 }

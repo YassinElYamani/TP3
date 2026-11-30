@@ -21,11 +21,14 @@ import javafx.scene.canvas.GraphicsContext;
 
 import java.util.Random;
 
+// S'occupe de l'interface graphique et des événements.
+// La logique du jeu se trouve dans la classe Partie.
 public class MainJavaFX extends Application {
 
     public static final double LARGEUR_ECRAN = 900;
     public static final double HAUTEUR_ECRAN = 520;
 
+    // On garde le même Stage pour les différentes scènes.
     private Stage stage;
     private Scene sceneAccueil;
     private Scene sceneJeu;
@@ -43,7 +46,7 @@ public class MainJavaFX extends Application {
         creerSceneAccueil();
         creerSceneJeu();
 
-        //icone et titre fenêtre
+        // Icône, titre et fenêtre.
         stage.setTitle("Gontrand le Flétan");
         stage.setResizable(false);
         stage.getIcons().add(new Image("/images/gontrand.png"));
@@ -51,6 +54,7 @@ public class MainJavaFX extends Application {
         afficherAccueil();
         stage.show();
 
+        // Un seul AnimationTimer pour tout le jeu.
         AnimationTimer timer = new AnimationTimer() {
 
             private long dernierTemps = 0;
@@ -58,13 +62,18 @@ public class MainJavaFX extends Application {
             @Override
             public void handle(long temps) {
 
+                // Initialise le temps à la première image
+                // pour éviter un deltaTemps trop grand.
                 if (dernierTemps == 0) {
                     dernierTemps = temps;
                 }
-                //Mettre le temps en secondes
+
+                // JavaFX donne le temps en nanosecondes,
+                // donc on le convertit en secondes.
                 double deltaTemps = (temps - dernierTemps) * 1e-9;
 
-                //Mettre a jour la logique et l'affichage seulement durant une partie
+                // On actualise seulement lorsqu'une partie existe.
+                // update gère la logique et draw gère l'affichage.
                 if (partie != null) {
                     partie.update(deltaTemps);
                     partie.draw(context);
@@ -74,6 +83,8 @@ public class MainJavaFX extends Application {
                     }
                 }
 
+                // On garde le temps actuel pour la prochaine image,
+                // même lorsqu'on est dans le menu.
                 dernierTemps = temps;
             }
         };
@@ -83,7 +94,7 @@ public class MainJavaFX extends Application {
 
     private void creerSceneAccueil() {
 
-        // Place le logo et les boutons les uns sous les autres.
+        // VBox place les éléments verticalement avec un espace de 15.
         VBox root = new VBox(15);
         root.setAlignment(Pos.CENTER);
         root.setBackground(Background.fill(Color.web("#2A7FFF")));
@@ -92,6 +103,7 @@ public class MainJavaFX extends Application {
                 new Image("/images/logo.png")
         );
 
+        // Redimensionne le logo sans changer ses proportions.
         logo.setFitHeight(440);
         logo.setPreserveRatio(true);
 
@@ -106,7 +118,7 @@ public class MainJavaFX extends Application {
             afficherInfos();
         });
 
-        // Place les deux boutons côte à côte.
+        // HBox permet de placer les deux boutons horizontalement.
         HBox boutons = new HBox(10);
         boutons.setAlignment(Pos.CENTER);
 
@@ -120,6 +132,7 @@ public class MainJavaFX extends Application {
                 root, LARGEUR_ECRAN, HAUTEUR_ECRAN
         );
 
+        // Escape ferme le programme seulement depuis l'accueil.
         sceneAccueil.setOnKeyPressed((e) -> {
             if (e.getCode() == KeyCode.ESCAPE) {
                 stage.close();
@@ -136,7 +149,8 @@ public class MainJavaFX extends Application {
         Label titre = new Label("Gontrand le Flétan");
         titre.setFont(new Font(42));
 
-        // Choisit un poisson différent au hasard à chaque ouverture.
+        // La scène Infos est recréée à chaque ouverture
+        // pour choisir à nouveau un poisson au hasard.
         int numeroPoisson = random.nextInt(5) + 1;
 
         ImageView poisson = new ImageView(
@@ -160,7 +174,7 @@ public class MainJavaFX extends Application {
                         + "Graphismes adaptés de game-icons.net et openclipart.org."
         );
 
-        // Permet au texte de s'afficher sur plusieurs lignes.
+        // Limite la largeur du texte et permet le retour à la ligne.
         description.setFont(new Font(13));
         description.setMaxWidth(650);
         description.setWrapText(true);
@@ -194,9 +208,11 @@ public class MainJavaFX extends Application {
 
     private void creerSceneJeu() {
 
+        // La scène du jeu contient seulement le Canvas.
         canvas = new Canvas(LARGEUR_ECRAN, HAUTEUR_ECRAN);
         context = canvas.getGraphicsContext2D();
 
+        // Permet au Canvas de recevoir le focus du clavier.
         canvas.setFocusTraversable(true);
 
         Pane root = new Pane();
@@ -206,6 +222,8 @@ public class MainJavaFX extends Application {
                 root, LARGEUR_ECRAN, HAUTEUR_ECRAN
         );
 
+        // Les événements transmettent les touches à Input.
+        // C'est pas le Main qui calcule les déplacements.
         sceneJeu.setOnKeyPressed((e) -> {
 
             if (e.getCode() == KeyCode.ESCAPE) {
@@ -222,16 +240,21 @@ public class MainJavaFX extends Application {
 
     private void commencerPartie() {
 
-        // Crée une nouvelle partie à chaque lancement du jeu.
+        // On crée une nouvelle instance de Partie pour repartir
+        // au niveau 1 avec toutes les vies.
         Input.vider();
         partie = new Partie();
 
         stage.setScene(sceneJeu);
+
+        // Donne le focus au Canvas dès le début de la partie.
         canvas.requestFocus();
     }
 
     private void afficherAccueil() {
 
+        // Mettre partie à null empêche l'AnimationTimer
+        // de continuer à actualiser l'ancienne partie.
         partie = null;
         Input.vider();
 

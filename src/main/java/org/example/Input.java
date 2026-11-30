@@ -6,7 +6,8 @@ import java.util.Set;
 
 public class Input {
 
-    // Contient toutes les touches actuellement enfoncées.
+    // Le HashSet garde les touches enfoncées sans avoir de doublons.
+    // Il est static pour que toutes les classes utilisent le même clavier.
     private static Set<KeyCode> touches = new HashSet<>();
 
     public static boolean isKeyPressed(KeyCode code) {
@@ -15,6 +16,8 @@ public class Input {
 
     public static void setKeyPressed(KeyCode code, boolean appuie) {
 
+        // On ajoute la touche quand elle est enfoncée
+        // et on la retire quand elle est relâchée.
         if (appuie) {
             touches.add(code);
         } else {
@@ -24,7 +27,8 @@ public class Input {
 
     public static void vider() {
 
-        // Réinitialise les touches lors d'un changement de scène.
+        // Évite que le joueur bouge tout seul si une touche
+        // était encore enfoncée au moment de quitter la partie.
         touches.clear();
     }
 }

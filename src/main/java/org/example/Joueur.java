@@ -21,6 +21,8 @@ public class Joueur extends Objets {
     private Image imageOutch = new Image("/images/gontrand-outch.png");
 
     public Joueur() {
+        // On soustrait la hauteur du joueur avant de diviser par 2
+        // pour que son image soit centrée verticalement.
         super(
                 new Point2D(0, (MainJavaFX.HAUTEUR_ECRAN - 90) / 2),
                 new Point2D(102, 90)
@@ -29,12 +31,16 @@ public class Joueur extends Objets {
 
     @Override
     public void update(double deltaTemps) {
+
+        // Évite une division par zéro dans le calcul du ralentissement.
         if (deltaTemps <= 0) {
             return;
         }
 
         updateInvincibilite(deltaTemps);
         gererInput(deltaTemps);
+
+        // On limite la vitesse avant de déplacer le joueur.
         updateVelocite(deltaTemps);
         limiterVitesse();
         updatePosition(deltaTemps);
@@ -46,7 +52,8 @@ public class Joueur extends Objets {
         boolean haut = Input.isKeyPressed(KeyCode.UP);
         boolean bas = Input.isKeyPressed(KeyCode.DOWN);
 
-        // Réutilise le même calcul pour les deux axes.
+        // Même méthode pour les axes X et Y pour éviter
+        // de répéter le calcul de l'accélération.
         double ax = calculerAcceleration(
                 gauche, droite, velocite.getX(), deltaTemps
         );
@@ -63,6 +70,8 @@ public class Joueur extends Objets {
                                         double vitesse,
                                         double deltaTemps) {
 
+        // Négatif représente la gauche ou le haut.
+        // Positif représente la droite ou le bas.
         if (negatif && !positif) {
             return -ACCELERATION;
         }
@@ -71,8 +80,12 @@ public class Joueur extends Objets {
             return ACCELERATION;
         }
 
-        // Ralentit le joueur sans dépasser une vitesse de zéro.
+        // Si aucune touche ou les deux touches sont enfoncées,
+        // on ralentit dans le sens opposé à la vitesse.
         if (vitesse > 0) {
+
+            // Si la décélération risque de faire dépasser zéro,
+            // on calcule juste ce qu'il faut pour arrêter le joueur.
             if (vitesse <= DECELERATION * deltaTemps) {
                 return -vitesse / deltaTemps;
             }
@@ -81,6 +94,8 @@ public class Joueur extends Objets {
         }
 
         if (vitesse < 0) {
+
+            // Même principe, mais dans l'autre direction.
             if (-vitesse <= DECELERATION * deltaTemps) {
                 return -vitesse / deltaTemps;
             }
@@ -92,6 +107,9 @@ public class Joueur extends Objets {
     }
 
     private void limiterVitesse() {
+
+        // Math.clamp garde la vitesse entre -300 et 300
+        // indépendamment sur chaque axe.
         velocite = new Point2D(
                 Math.clamp(velocite.getX(), -VITESSE_MAX, VITESSE_MAX),
                 Math.clamp(velocite.getY(), -VITESSE_MAX, VITESSE_MAX)
@@ -100,7 +118,8 @@ public class Joueur extends Objets {
 
     public void limiterPosition(Camera camera) {
 
-        // Le joueur ne peut pas reculer derrière la caméra.
+        // La limite de gauche dépend de la caméra.
+        // On soustrait la largeur du joueur à la limite de droite.
         double x = Math.clamp(position.getX(), camera.getPositionCamera().getX(), Partie.LARGEUR_NIVEAU - taille.getX()
         );
 
@@ -110,7 +129,8 @@ public class Joueur extends Objets {
                 MainJavaFX.HAUTEUR_ECRAN - taille.getY()
         );
 
-        // Annule la vitesse lorsque le joueur atteint une limite.
+        // Si clamp a modifié la position, le joueur dépassait
+        // un bord. On annule seulement la vitesse sur cet axe.
         if (x != position.getX()) {
             velocite = new Point2D(0, velocite.getY());
         }
@@ -124,7 +144,7 @@ public class Joueur extends Objets {
 
     private void updateInvincibilite(double deltaTemps) {
 
-        // Diminue le temps d'invincibilité après une collision.
+        // Le compteur diminue avec le temps écoulé entre les images.
         if (tempsInvincible > 0) {
             tempsInvincible -= deltaTemps;
 
@@ -140,7 +160,8 @@ public class Joueur extends Objets {
 
     public void perdreVie() {
 
-        // Le joueur ne peut pas perdre de vie lorsqu'il est invincible.
+        // Après une collision, le joueur est protégé pendant
+        // 2 secondes pour ne pas perdre toutes ses vies d'un coup.
         if (!estInvincible() && vies > 0) {
             vies--;
             tempsInvincible = 2;
@@ -161,7 +182,8 @@ public class Joueur extends Objets {
 
     public void reinitialiserPosition() {
 
-        // Replace Gontrand au début du niveau sans modifier ses vies.
+        // On garde le même joueur pour conserver ses vies
+        // lorsqu'il passe au prochain niveau.
         position = new Point2D(
                 0, (MainJavaFX.HAUTEUR_ECRAN - taille.getY()) / 2
         );
@@ -177,6 +199,7 @@ public class Joueur extends Objets {
 
         Image image = imageRepos;
 
+        // Une vitesse positive en X signifie que le joueur avance.
         if (velocite.getX() > 0) {
             image = imageAvant;
         }
@@ -184,9 +207,11 @@ public class Joueur extends Objets {
         if (estInvincible()) {
             image = imageOutch;
 
-            // Alterne entre 0,25 seconde visible et invisible.
             double tempsEcoule = 2 - tempsInvincible;
 
+            // Un cycle de clignotement dure 0,5 seconde.
+            // Le modulo donne le temps écoulé dans le cycle.
+            // On ne dessine pas le joueur durant la deuxième moitié.
             if (tempsEcoule % 0.5 >= 0.25) {
                 return;
             }
