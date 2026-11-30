@@ -658,16 +658,13 @@ public class Partie {
         context.fillText(
                 "Poissons : " + poissons.size(), 10, 60
         );
-
         context.fillText(
                 "Projectiles : " + projectiles.size(), 10, 80
         );
-
         context.fillText(
                 "Progression : " + Math.round(progression) + "%",
                 10, 100
         );
-
         context.fillText(
                 "Vies : " + joueur.getVies(), 10, 120
         );
