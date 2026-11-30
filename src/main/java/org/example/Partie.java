@@ -13,8 +13,7 @@ import java.util.Random;
 // Gère le déroulement de la partie et les interactions entre les objets.
 public class Partie {
 
-    public static final double LARGEUR_NIVEAU =
-            MainJavaFX.LARGEUR_ECRAN * 8;
+    public static final double LARGEUR_NIVEAU = MainJavaFX.LARGEUR_ECRAN * 8;
 
     private Joueur joueur;
     private Camera camera;
@@ -59,6 +58,7 @@ public class Partie {
         // Quand le joueur meurt, on arrête les déplacements
         // mais on continue de compter les 3 secondes de fin.
         if (joueur.estMort()) {
+
             tempsFinPartie += deltaTemps;
             return;
         }
@@ -207,8 +207,7 @@ public class Partie {
 
         // Le bord droit de l'écran dépend de la position
         // actuelle de la caméra dans le niveau.
-        double x = camera.getPositionCamera().getX()
-                + MainJavaFX.LARGEUR_ECRAN;
+        double x = camera.getPositionCamera().getX() + MainJavaFX.LARGEUR_ECRAN;
 
         for (int i = 0; i < nombrePoissons; i++) {
             poissons.add(new PoissonEnemis(x, numeroNiveau));
@@ -410,8 +409,7 @@ public class Partie {
 
         // Rapport entre le côté droit du joueur et la largeur
         // totale du niveau, multiplié par 100.
-        double progression =
-                joueur.getDroite() / LARGEUR_NIVEAU * 100;
+        double progression = joueur.getDroite() / LARGEUR_NIVEAU * 100;
 
         context.setFill(Color.WHITE);
         context.setFont(new Font(14));
@@ -421,9 +419,7 @@ public class Partie {
         // Compteur temporaire avant l'intégration des projectiles.
         context.fillText("Projectiles : 0", 10, 80);
 
-        context.fillText(
-                "Progression : " + Math.round(progression) + "%",
-                10, 100
+        context.fillText("Progression : " + Math.round(progression) + "%", 10, 100
         );
 
         context.fillText("Vies : " + joueur.getVies(), 10, 120);
