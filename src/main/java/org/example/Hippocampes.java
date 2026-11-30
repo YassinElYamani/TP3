@@ -37,3 +37,42 @@ public class Hippocampes extends Projectiles {
                     "Amplitude : 30 à 60 en valeur absolue; période : 1 à 3 s."
             );
         }
+        centreYInitial = centre.getY();
+        this.amplitude = amplitude;
+        this.periode = periode;
+
+        velocite = new Point2D(500, 0);
+    }
+    private static double amplitudeAleatoire() {
+        double valeur = ThreadLocalRandom.current().nextDouble(30, 60);
+
+        return ThreadLocalRandom.current().nextBoolean()
+                ? valeur
+                : -valeur;
+    }
+
+    @Override
+    public void update(double deltaTemps) {
+        super.update(deltaTemps);
+
+        tempsEcoule += deltaTemps;
+
+        double centreY = centreYInitial
+                + amplitude
+                * Math.sin(2 * Math.PI * tempsEcoule / periode);
+
+        // Le sinus donne le centre, mais position représente le coin supérieur gauche.
+        position = new Point2D(
+                position.getX(),
+                centreY - taille.getX() / 2
+        );
+    }
+
+    public double getAmplitude() {
+        return amplitude;
+    }
+
+    public double getPeriode() {
+        return periode;
+    }
+}

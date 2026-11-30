@@ -1,30 +1,41 @@
 package org.example;
 
 import javafx.geometry.Point2D;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Élément du fond marin, placé au début du niveau. */
 public class Decor extends Objets {
+    private static final Image[] IMAGES = new Image[6];
+
+    static {
+        for (int i = 0; i < IMAGES.length; i++) {
+            IMAGES[i] = new Image(
+                    "/images/decor" + (i + 1) + ".png"
+            );
+        }
+    }
+
+    private final Image image;
 
     public Decor(double x, double hauteurJeu, int numeroImage) {
         super(
                 new Point2D(x, hauteurJeu - 119 + 10),
-                80,
-                119,
-                null
+                new Point2D(80, 119)
         );
 
-        if (numeroImage < 1 || numeroImage > 6) {
+        if (numeroImage < 1 || numeroImage > IMAGES.length) {
             throw new IllegalArgumentException(
-                    "Le numéro du décor doit être entre 1 et 6."
+                    "Numéro de décor entre 1 et 6."
             );
-        }nomImage = "decor" + numeroImage + ".png";
+        }
+
+        image = IMAGES[numeroImage - 1];
     }
 
-    /** Générer une fois au début du niveau, puis conserver la liste. */
     public static ArrayList<Decor> creerNiveau(
             double largeurNiveau,
             double hauteurJeu) {
@@ -35,7 +46,7 @@ public class Decor extends Objets {
                 || hauteurJeu <= 0) {
 
             throw new IllegalArgumentException(
-                    "Les dimensions du niveau doivent être positives."
+                    "Dimensions du niveau invalides."
             );
         }
 
@@ -59,6 +70,19 @@ public class Decor extends Objets {
                 ThreadLocalRandom.current().nextDouble(190, 270),
                 0.84,
                 1
+        );
+    }
+
+    @Override
+    public void draw(GraphicsContext context, Camera camera) {
+        Point2D ecran = camera.coordoEcran(position);
+
+        context.drawImage(
+                image,
+                ecran.getX(),
+                ecran.getY(),
+                taille.getX(),
+                taille.getY()
         );
     }
 }

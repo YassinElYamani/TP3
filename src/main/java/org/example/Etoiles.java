@@ -8,6 +8,6 @@ public class Etoiles extends Projectiles {
     public Etoiles(Point2D centre) {
         super(Type.ETOILE, centre, 36, 35, "etoile.png");
 
-        vitesse = new Point2D(800, 0);
+        velocite = new Point2D(800, 0);
     }
 }
