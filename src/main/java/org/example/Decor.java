@@ -21,4 +21,44 @@ public class Decor extends Objets {
             throw new IllegalArgumentException(
                     "Le numéro du décor doit être entre 1 et 6."
             );
+        }nomImage = "decor" + numeroImage + ".png";
+    }
+
+    /** Générer une fois au début du niveau, puis conserver la liste. */
+    public static ArrayList<Decor> creerNiveau(
+            double largeurNiveau,
+            double hauteurJeu) {
+
+        if (!Double.isFinite(largeurNiveau)
+                || largeurNiveau <= 0
+                || !Double.isFinite(hauteurJeu)
+                || hauteurJeu <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Les dimensions du niveau doivent être positives."
+            );
         }
+
+        ArrayList<Decor> resultat = new ArrayList<>();
+
+        double x = 0;
+
+        while (x < largeurNiveau) {
+            int numero = ThreadLocalRandom.current().nextInt(1, 7);
+
+            resultat.add(new Decor(x, hauteurJeu, numero));
+
+            x += 80 + ThreadLocalRandom.current().nextDouble(50, 100);
+        }
+
+        return resultat;
+    }
+
+    public static Color couleurFondAleatoire() {
+        return Color.hsb(
+                ThreadLocalRandom.current().nextDouble(190, 270),
+                0.84,
+                1
+        );
+    }
+}
